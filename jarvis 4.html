@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #080B11;
+    --panel: #10161F;
+    --panel-line: #1E2A38;
+    --cyan: #45E0EA;
+    --cyan-dim: #1E5A60;
+    --amber: #E3AC4C;
+    --text: #E7EEF4;
+    --muted: #6E8091;
+    --danger: #E0555A;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at 50% -10%, #0F1D24 0%, var(--bg) 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    overflow:hidden;
+    height:100vh;
+    height:100dvh;
+  }
+  .app{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    max-width:520px;
+    margin:0 auto;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+    position:relative;
+  }
+
+  .statusbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:16px 20px 10px;
+    font-family:'Rajdhani', sans-serif;
+    font-weight:600;
+    letter-spacing:0.14em;
+    font-size:12px;
+    color:var(--muted);
+    flex-shrink:0;
+  }
+  .statusbar .brand{
+    color:var(--cyan);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--cyan);
+    box-shadow:0 0 8px var(--cyan);
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  .statusbar-right{ display:flex; align-items:center; gap:10px; }
+  .badge{
+    font-family:'Rajdhani', sans-serif;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color:var(--muted);
+    border:1px solid var(--panel-line);
+    padding:5px 9px;
+    border-radius:2px;
+    background:var(--panel);
+  }
+  .mute-toggle{ cursor:pointer; }
+  .mute-toggle.on{ color:var(--cyan); border-color:var(--cyan-dim); }
+  .badge.free{ color:var(--amber); border-color:#6b5426; }
+  .badge.mem{ cursor:pointer; color:var(--cyan); border-color:var(--cyan-dim); }
+
+  .core-wrap{
+    flex-shrink:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:6px 0 14px;
+    gap:10px;
+  }
+  .core{
+    position:relative;
+    width:148px;
+    height:148px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .ring{
+    position:absolute;
+    border-radius:50%;
+    border:1px solid var(--panel-line);
+  }
+  .ring1{ width:148px; height:148px; }
+  .ring2{ width:118px; height:118px; border-style:dashed; opacity:.6; }
+  .ring.spin{ animation: spin 18s linear infinite; }
+  .ring.spin-rev{ animation: spin 26s linear infinite reverse; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .core-center{
+    width:82px; height:82px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #1a2a33, #0a1319 70%);
+    box-shadow:
+      0 0 0 1px var(--cyan-dim),
+      0 0 24px rgba(69,224,234,0.25),
+      inset 0 0 18px rgba(69,224,234,0.15);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: box-shadow .3s ease, transform .3s ease;
+  }
+  .core-center::after{
+    content:"";
+    width:14px;height:14px;
+    border-radius:50%;
+    background:var(--cyan);
+    box-shadow:0 0 16px 4px var(--cyan);
+    transition: all .3s ease;
+  }
+  .core.listening .core-center{
+    box-shadow: 0 0 0 1px var(--cyan), 0 0 40px rgba(69,224,234,0.55), inset 0 0 24px rgba(69,224,234,0.35);
+    transform:scale(1.04);
+  }
+  .core.listening .core-center::after{
+    background:var(--amber);
+    box-shadow:0 0 20px 6px var(--amber);
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .core.speaking .core-center::after{
+    animation: pulse .5s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.6); } }
+
+  .core-label{
+    font-family:'Rajdhani', sans-serif;
+    font-weight:600;
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--muted);
+    text-transform:uppercase;
+    min-height:14px;
+    text-align:center;
+    padding:0 20px;
+  }
+
+  .transcript{
+    flex:1;
+    overflow-y:auto;
+    padding:6px 18px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .transcript::-webkit-scrollbar{ width:3px; }
+  .transcript::-webkit-scrollbar-thumb{ background:var(--panel-line); }
+
+  .msg{ max-width:88%; display:flex; flex-direction:column; gap:4px; }
+  .msg.user{ align-self:flex-end; align-items:flex-end; }
+  .msg.jarvis{ align-self:flex-start; align-items:flex-start; }
+  .msg .meta{
+    font-family:'Rajdhani', sans-serif;
+    font-size:10px;
+    letter-spacing:0.12em;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .msg.user .meta{ color:var(--amber); }
+  .msg.jarvis .meta{ color:var(--cyan); }
+  .bubble{
+    font-size:14.5px;
+    line-height:1.5;
+    padding:10px 13px;
+    border-radius:2px;
+    white-space:pre-wrap;
+  }
+  .msg.user .bubble{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-right:2px solid var(--amber);
+    color:var(--text);
+  }
+  .msg.jarvis .bubble{
+    background:transparent;
+    border-left:2px solid var(--cyan-dim);
+    padding-left:12px;
+    color:var(--text);
+  }
+  .empty-state{
+    margin:auto;
+    text-align:center;
+    color:var(--muted);
+    font-family:'Rajdhani', sans-serif;
+    font-size:13px;
+    letter-spacing:0.06em;
+    padding:0 30px;
+    line-height:1.6;
+  }
+  .empty-state b{ color:var(--cyan); font-weight:600; }
+
+  .inputbar{
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:8px 14px 14px;
+    padding:6px 6px 6px 16px;
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:2px;
+  }
+  .inputbar::before{
+    content:">";
+    color:var(--cyan);
+    font-family:'Rajdhani', sans-serif;
+    font-weight:700;
+  }
+  .inputbar input{
+    flex:1;
+    background:none;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-size:15px;
+    padding:10px 0;
+  }
+  .inputbar input::placeholder{ color:var(--muted); }
+  .iconbtn{
+    width:38px; height:38px;
+    flex-shrink:0;
+    border-radius:2px;
+    border:1px solid var(--panel-line);
+    background:#0C1119;
+    color:var(--muted);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .iconbtn:active{ transform:scale(0.94); }
+  .iconbtn.send{ color:var(--cyan); border-color:var(--cyan-dim); }
+  .iconbtn svg{ width:17px; height:17px; }
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(5,7,11,0.92);
+    backdrop-filter: blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:20;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .panel{
+    width:100%;
+    max-width:380px;
+    max-height:70vh;
+    display:flex;
+    flex-direction:column;
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-top:2px solid var(--cyan);
+    padding:20px 18px;
+    border-radius:2px;
+    position:relative;
+  }
+  .panel h2{
+    font-family:'Orbitron', sans-serif;
+    font-size:13px;
+    letter-spacing:0.1em;
+    color:var(--cyan);
+    margin:0 0 12px;
+  }
+  .panel-close{
+    position:absolute; top:14px; right:16px;
+    color:var(--muted); font-size:20px; cursor:pointer; line-height:1;
+  }
+  .mem-list{ overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+  .mem-empty{ color:var(--muted); font-size:12.5px; }
+  .mem-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    border-left:2px solid var(--cyan-dim);
+    padding:8px 10px;
+    font-size:13px;
+    background:#0C1119;
+  }
+  .mem-item span{ flex:1; line-height:1.4; }
+  .mem-del{ color:var(--danger); cursor:pointer; font-size:16px; flex-shrink:0; }
+  .btn{
+    padding:10px;
+    text-align:center;
+    font-family:'Rajdhani', sans-serif;
+    font-weight:700;
+    letter-spacing:0.08em;
+    font-size:12px;
+    border-radius:2px;
+    cursor:pointer;
+    border:1px solid var(--danger);
+    background:transparent;
+    color:var(--danger);
+  }
+
+  :focus-visible{ outline:2px solid var(--cyan); outline-offset:2px; }
+
+  @media (prefers-reduced-motion: reduce){
+    .ring.spin, .ring.spin-rev, .dot, .core.listening .core-center::after, .core.speaking .core-center::after{
+      animation:none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="statusbar">
+    <div class="brand"><span class="dot"></span> J.A.R.V.I.S.</div>
+    <div class="statusbar-right">
+      <div class="badge free">100% OFFLINE · GRATIS</div>
+      <div class="badge mem" id="memBtn">🧠 0</div>
+      <div class="badge mute-toggle on" id="muteBtn">STIMME AN</div>
+    </div>
+  </div>
+
+  <div class="core-wrap">
+    <div class="core" id="core" role="button" aria-label="Sprachaufnahme starten" tabindex="0">
+      <div class="ring ring1 spin"></div>
+      <div class="ring ring2 spin-rev"></div>
+      <div class="core-center"></div>
+    </div>
+    <div class="core-label" id="coreLabel">Bereit</div>
+  </div>
+
+  <div class="transcript" id="transcript">
+    <div class="empty-state" id="emptyState">
+      Kein Download, kein Modell, keine Abstürze. Jarvis reagiert auf feste Befehle:<br>
+      <b>Uhrzeit</b> · <b>Datum</b> · <b>Wetter</b> · <b>Rechnen</b> · <b>Witz</b> · <b>Merk dir …</b>
+    </div>
+  </div>
+
+  <div class="inputbar">
+    <input id="textInput" type="text" placeholder="Befehl eingeben…" autocomplete="off" enterkeyhint="send">
+    <div class="iconbtn" id="micBtn" aria-label="Spracheingabe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </div>
+    <div class="iconbtn send" id="sendBtn" aria-label="Senden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </div>
+  </div>
+
+  <div class="overlay" id="memOverlay">
+    <div class="panel">
+      <div class="panel-close" id="memClose">&times;</div>
+      <h2>ERINNERUNGEN</h2>
+      <div class="mem-list" id="memList"></div>
+      <div class="btn" id="memClearAll">Alle löschen</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const transcriptEl = document.getElementById('transcript');
+  const emptyState = document.getElementById('emptyState');
+  const textInput = document.getElementById('textInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const micBtn = document.getElementById('micBtn');
+  const core = document.getElementById('core');
+  const coreLabel = document.getElementById('coreLabel');
+  const muteBtn = document.getElementById('muteBtn');
+  const memBtn = document.getElementById('memBtn');
+  const memOverlay = document.getElementById('memOverlay');
+  const memClose = document.getElementById('memClose');
+  const memList = document.getElementById('memList');
+  const memClearAll = document.getElementById('memClearAll');
+
+  let voiceOn = true;
+  let isBusy = false;
+  const MEM_KEY = 'jarvis_memory_v1';
+
+  // ---------- Persistent memory ----------
+  function loadMemory(){
+    try{ return JSON.parse(localStorage.getItem(MEM_KEY) || '[]'); }catch(e){ return []; }
+  }
+  function saveMemory(arr){
+    try{ localStorage.setItem(MEM_KEY, JSON.stringify(arr.slice(-40))); }catch(e){}
+    renderMemBadge();
+  }
+  function addMemoryFact(fact){
+    fact = (fact || '').trim();
+    if(!fact) return;
+    const mem = loadMemory();
+    if(mem.some(f => f.toLowerCase() === fact.toLowerCase())) return;
+    mem.push(fact);
+    saveMemory(mem);
+  }
+  function renderMemBadge(){ memBtn.textContent = '🧠 ' + loadMemory().length; }
+  function renderMemList(){
+    const mem = loadMemory();
+    memList.innerHTML = '';
+    if(!mem.length){
+      memList.innerHTML = '<div class="mem-empty">Noch keine Erinnerungen gespeichert.</div>';
+      return;
+    }
+    mem.forEach((fact, i) => {
+      const row = document.createElement('div');
+      row.className = 'mem-item';
+      const span = document.createElement('span');
+      span.textContent = fact;
+      const del = document.createElement('span');
+      del.className = 'mem-del';
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        const cur = loadMemory();
+        cur.splice(i, 1);
+        saveMemory(cur);
+        renderMemList();
+      });
+      row.appendChild(span);
+      row.appendChild(del);
+      memList.appendChild(row);
+    });
+  }
+  memBtn.addEventListener('click', () => { renderMemList(); memOverlay.classList.add('show'); });
+  memClose.addEventListener('click', () => memOverlay.classList.remove('show'));
+  memOverlay.addEventListener('click', (e) => { if(e.target === memOverlay) memOverlay.classList.remove('show'); });
+  memClearAll.addEventListener('click', () => { saveMemory([]); renderMemList(); });
+  renderMemBadge();
+
+  muteBtn.addEventListener('click', () => {
+    voiceOn = !voiceOn;
+    muteBtn.textContent = voiceOn ? 'STIMME AN' : 'STIMME AUS';
+    muteBtn.classList.toggle('on', voiceOn);
+    if(!voiceOn && window.speechSynthesis) speechSynthesis.cancel();
+  });
+
+  function timeStamp(){
+    return new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function addMessage(role, text){
+    if(emptyState) emptyState.remove();
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + (role === 'user' ? 'user' : 'jarvis');
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = (role === 'user' ? 'Du' : 'Jarvis') + ' · ' + timeStamp();
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+    wrap.appendChild(meta);
+    wrap.appendChild(bubble);
+    transcriptEl.appendChild(wrap);
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    return bubble;
+  }
+
+  function setState(state){
+    core.classList.remove('listening','speaking');
+    if(state) core.classList.add(state);
+    coreLabel.textContent = { listening: 'Höre zu…', speaking: 'Spricht…', '': 'Bereit' }[state || ''];
+  }
+
+  // ---------- Voice ----------
+  let cachedVoice = null;
+  function pickVoice(){
+    if(!window.speechSynthesis) return null;
+    const voices = speechSynthesis.getVoices();
+    if(!voices.length) return null;
+    const german = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('de'));
+    const preferredNames = ['markus','yannick','deutsch (deutschland)','männlich'];
+    let pick = german.find(v => preferredNames.some(n => v.name.toLowerCase().includes(n)));
+    if(!pick) pick = german.find(v => v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('daniel'));
+    if(!pick) pick = german[0];
+    if(!pick) pick = voices[0];
+    return pick || null;
+  }
+  if(window.speechSynthesis){
+    speechSynthesis.onvoiceschanged = () => { cachedVoice = pickVoice(); };
+    cachedVoice = pickVoice();
+  }
+  function speak(text){
+    if(!voiceOn || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if(!cachedVoice) cachedVoice = pickVoice();
+    if(cachedVoice){ u.voice = cachedVoice; u.lang = cachedVoice.lang; }
+    else{ u.lang = 'de-DE'; }
+    u.rate = 0.94;
+    u.pitch = 0.82;
+    u.onstart = () => setState('speaking');
+    u.onend = () => setState('');
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- Rule-based "brain" (no model, no network dependency except optional weather) ----------
+  const JOKES = [
+    'Wieso sind Geister so schlechte Lügner? Man kann durch sie hindurchsehen, Sir.',
+    'Ich wäre ja pünktlich, aber meine Definition von "sofort" ist prozessorabhängig, Sir.',
+    'Ein Photon geht durchs Zoll. Man fragt: Gepäck? Es sagt: Nein, ich reise mit Licht.',
+    'Warum programmieren Roboter nie unter Druck? Sie verlieren sonst den Cache, Sir.'
+  ];
+  const FALLBACKS = [
+    'Diese Anfrage übersteigt die Fähigkeiten meines schlanken Offline-Systems, Sir. Ich kann Uhrzeit, Datum, Wetter, einfache Rechnungen, Witze und Ihr Gedächtnis verwalten.',
+    'Bedauerlicherweise fehlt mir dafür die Rechenleistung, Sir — ich bin bewusst schlank gehalten. Fragen Sie mich nach Zeit, Wetter oder einer Rechnung.',
+    'Das liegt außerhalb meines aktuellen Funktionsumfangs, Sir. Darf ich stattdessen mit Uhrzeit, Datum oder einem Witz dienen?'
+  ];
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function safeCalc(text){
+    const m = text.match(/(-?\d+(?:[.,]\d+)?)\s*([+\-x*\/])\s*(-?\d+(?:[.,]\d+)?)/);
+    if(!m) return null;
+    const a = parseFloat(m[1].replace(',', '.'));
+    const op = m[2];
+    const b = parseFloat(m[3].replace(',', '.'));
+    let r;
+    switch(op){
+      case '+': r = a + b; break;
+      case '-': r = a - b; break;
+      case 'x': case '*': r = a * b; break;
+      case '/': r = b !== 0 ? a / b : NaN; break;
+    }
+    if(isNaN(r)) return 'Diese Division ergibt rechnerisch keinen Sinn, Sir.';
+    const rr = Math.round(r * 1000) / 1000;
+    return 'Das Ergebnis lautet ' + rr + ', Sir.';
+  }
+
+  async function getWeather(){
+    try{
+      const pos = await new Promise((res, rej) => {
+        if(!navigator.geolocation) return rej(new Error('no-geo'));
+        navigator.geolocation.getCurrentPosition(res, rej, { timeout: 6000 });
+      });
+      const { latitude, longitude } = pos.coords;
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + latitude + '&longitude=' + longitude + '&current=temperature_2m,precipitation_probability');
+      const data = await res.json();
+      const t = data.current && data.current.temperature_2m;
+      const p = data.current && data.current.precipitation_probability;
+      if(t === undefined) throw new Error('no-data');
+      return 'Aktuell ' + Math.round(t) + ' Grad an Ihrem Standort' + (p !== undefined ? ', Regenwahrscheinlichkeit bei ' + p + ' Prozent' : '') + ', Sir.';
+    }catch(e){
+      return 'Ich konnte keinen Standortzugriff erhalten, Sir. Bitte erlauben Sie den Standortzugriff für eine Wetterauskunft.';
+    }
+  }
+
+  async function respond(text){
+    const t = text.toLowerCase();
+
+    const rememberMatch = text.match(/^(merk(?:e)? dir|denk daran|vergiss nicht),?\s*(.+)/i);
+    if(rememberMatch && rememberMatch[2]){
+      addMemoryFact(rememberMatch[2].replace(/^dass\s+/i, ''));
+      return 'Notiert, Sir. Ich behalte das im Hinterkopf.';
+    }
+    if(/was wei(ß|ss)t du (über|ueber) mich|meine erinnerungen|meine daten/.test(t)){
+      const mem = loadMemory();
+      if(!mem.length) return 'Bislang habe ich noch keinerlei Aufzeichnungen über Sie, Sir.';
+      return 'Ich weiß Folgendes, Sir: ' + mem.join('; ') + '.';
+    }
+    if(/wie spät|wieviel uhr|wie viel uhr|uhrzeit/.test(t)){
+      return 'Es ist ' + new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr, Sir.';
+    }
+    if(/welcher tag|welches datum|heutiges datum|datum heute/.test(t)){
+      return 'Heute ist der ' + new Date().toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + ', Sir.';
+    }
+    if(/wetter/.test(t)){
+      return await getWeather();
+    }
+    if(/witz/.test(t)){
+      return pick(JOKES);
+    }
+    if(/wer bist du|was bist du/.test(t)){
+      return 'Ich bin J.A.R.V.I.S., Sir — ein schlankes, vollständig lokales Assistenzsystem ohne Modell, ohne Internetabhängigkeit und ohne jegliche Kosten.';
+    }
+    if(/danke/.test(t)){
+      return 'Immer zu Diensten, Sir.';
+    }
+    if(/^(hallo|hi|hey|guten morgen|guten tag|guten abend)/.test(t)){
+      return 'Guten Tag, Sir. Womit darf ich dienen?';
+    }
+    const calc = safeCalc(text);
+    if(calc) return calc;
+
+    return pick(FALLBACKS);
+  }
+
+  async function handleSend(text){
+    text = (text || '').trim();
+    if(!text || isBusy) return;
+    isBusy = true;
+    textInput.value = '';
+    addMessage('user', text);
+    try{
+      const reply = await respond(text);
+      addMessage('jarvis', reply);
+      speak(reply);
+    }catch(err){
+      addMessage('jarvis', 'Ein interner Fehler ist aufgetreten, Sir.');
+    }
+    isBusy = false;
+  }
+
+  sendBtn.addEventListener('click', () => handleSend(textInput.value));
+  textInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') handleSend(textInput.value);
+  });
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let recognizing = false;
+
+  if(SR){
+    recognition = new SR();
+    recognition.lang = 'de-DE';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => { recognizing = true; setState('listening'); };
+    recognition.onend = () => { recognizing = false; if(core.classList.contains('listening')) setState(''); };
+    recognition.onerror = () => { recognizing = false; setState(''); };
+    recognition.onresult = (e) => { handleSend(e.results[0][0].transcript); };
+  }
+
+  function toggleListening(){
+    if(!recognition){
+      addMessage('jarvis', 'Spracheingabe wird von diesem Browser nicht unterstützt (iOS Safari erlaubt kein Mikrofon-Diktat für Web-Apps) — bitte tippe deinen Befehl. Sprachausgabe funktioniert aber weiterhin.');
+      return;
+    }
+    if(recognizing) recognition.stop();
+    else{ try{ recognition.start(); }catch(e){} }
+  }
+
+  micBtn.addEventListener('click', toggleListening);
+  core.addEventListener('click', toggleListening);
+  core.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleListening(); }
+  });
+  if(!SR){ micBtn.style.opacity = '0.4'; }
+})();
+</script>
+</body>
+</html>
